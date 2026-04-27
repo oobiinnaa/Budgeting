@@ -1,0 +1,103 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  /* Elegant Dark Theme Palette (Default) */
+  --color-bg-deep: var(--bg-deep);
+  --color-bg-surface: var(--bg-surface);
+  --color-bg-elevated: var(--bg-elevated);
+  --color-border-subtle: var(--border-subtle);
+  --color-accent-primary: #10b981; /* emerald-500 */
+  --color-accent-secondary: #3b82f6; /* blue-500 */
+  --color-danger: #f43f5e; /* rose-500 */
+}
+
+:root {
+  --bg-deep: #0a0a0c;
+  --bg-surface: #121217;
+  --bg-elevated: #1a1a22;
+  --border-subtle: rgba(71, 85, 105, 0.2);
+  --text-main: #cbd5e1; /* slate-300 - lighter grey */
+  --text-heading: #ffffff;
+  --card-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+  --tooltip-bg: #121217;
+}
+
+:root.light {
+  --bg-deep: #f8fafc; /* slate-50 */
+  --bg-surface: #ffffff;
+  --bg-elevated: #f1f5f9; /* slate-100 */
+  --border-subtle: rgba(203, 213, 225, 0.5); /* slate-300 */
+  --text-main: #64748b; /* slate-500 - lighter grey */
+  --text-heading: #0f172a; /* slate-900 */
+  --card-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.05);
+  --tooltip-bg: #ffffff;
+}
+
+@layer base {
+  body {
+    @apply bg-bg-deep text-[var(--text-main)] transition-colors duration-300 font-sans antialiased;
+  }
+  
+  h1, h2, h3, h4 {
+    @apply text-[var(--text-heading)] tracking-tight;
+  }
+}
+
+@layer utilities {
+  .glass {
+    @apply bg-bg-surface/50 backdrop-blur-md border border-white/5;
+  }
+
+  /* Custom Scrollbar */
+  .custom-scrollbar {
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar-thumb) transparent;
+  }
+
+  :root {
+    --scrollbar-thumb: #334155;
+    --scrollbar-hover: #475569;
+  }
+
+  :root.light {
+    --scrollbar-thumb: #cbd5e1;
+    --scrollbar-hover: #94a3b8;
+  }
+
+  .custom-scrollbar::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  .custom-scrollbar::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .custom-scrollbar::-webkit-scrollbar-thumb {
+    background-color: var(--scrollbar-thumb);
+    border-radius: 20px;
+    border: 3px solid transparent;
+  }
+
+  .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+    background-color: var(--scrollbar-hover);
+  }
+
+  /* Markdown Styling */
+  .markdown-body {
+    @apply text-[13px] leading-relaxed;
+  }
+  .markdown-body strong {
+    @apply font-bold text-[var(--text-heading)];
+  }
+  .markdown-body em {
+    @apply italic opacity-90;
+  }
+  .markdown-body p {
+    @apply mb-2 last:mb-0;
+  }
+}
+
