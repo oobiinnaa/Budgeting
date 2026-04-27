@@ -1,10 +1,22 @@
 import { GoogleGenAI } from "@google/genai";
 import { BudgetItem } from "../lib/types";
 
-const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY! });
+let aiInstance: GoogleGenAI | null = null;
+
+function getAI() {
+  if (!aiInstance) {
+    const apiKey = process.env.GEMINI_API_KEY;
+    if (!apiKey) {
+      console.warn("GEMINI_API_KEY is not defined. AI features will use fallback data.");
+    }
+    aiInstance = new GoogleGenAI({ apiKey: apiKey || 'dummy-key' });
+  }
+  return aiInstance;
+}
 
 export async function getBudgetAnalysis(data: BudgetItem[]) {
   try {
+    const ai = getAI();
     // Group by category to give AI a higher-level strategic view
     const categoryTotals: Record<string, { budget: number; actual: number; variance: number }> = {};
     
