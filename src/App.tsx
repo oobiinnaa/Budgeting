@@ -27,6 +27,9 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  ArrowUpDown,
+  ArrowUp,
+  ArrowDown,
   Menu,
   Check,
   Search,
@@ -1168,8 +1171,14 @@ const TransactionHistory = memo(({
   monthOptions, yearOptions, categoryOptions,
   searchQuery, setSearchQuery, showAll, setShowAll
 }: any) => {
+  const [sortConfig, setSortConfig] = useState({ key: 'Date', direction: 'desc' });
+  const [typeFilter, setTypeFilter] = useState('all');
+
   const filteredRecords = useMemo(() => {
-    return records.filter((rec: any) => {
+    let result = records.filter((rec: any) => {
+      // Type filter
+      if (typeFilter !== 'all' && rec.Type !== typeFilter) return false;
+
       // Search filter
       if (searchQuery) {
         const query = searchQuery.toLowerCase();
@@ -1186,18 +1195,78 @@ const TransactionHistory = memo(({
       }
       
       return true;
-    }).sort((a: any, b: any) => {
-      const dateA = new Date(a.Date).getTime();
-      const dateB = new Date(b.Date).getTime();
-      return isNaN(dateB) ? -1 : isNaN(dateA) ? 1 : dateB - dateA;
     });
-  }, [records, searchQuery, showAll, selectedMonths, selectedYears, selectedCategories]);
+
+    // Sorting
+    result.sort((a: any, b: any) => {
+      let valA = a[sortConfig.key];
+      let valB = b[sortConfig.key];
+
+      if (sortConfig.key === 'Date') {
+        valA = new Date(valA).getTime();
+        valB = new Date(valB).getTime();
+        valA = isNaN(valA) ? 0 : valA;
+        valB = isNaN(valB) ? 0 : valB;
+      } else if (typeof valA === 'string') {
+        valA = (valA || '').toLowerCase();
+        valB = (valB || '').toLowerCase();
+      }
+
+      if (valA < valB) return sortConfig.direction === 'asc' ? -1 : 1;
+      if (valA > valB) return sortConfig.direction === 'asc' ? 1 : -1;
+      return 0;
+    });
+
+    return result;
+  }, [records, searchQuery, showAll, selectedMonths, selectedYears, selectedCategories, sortConfig, typeFilter]);
+
+  const stats = useMemo(() => {
+    const totalSpend = filteredRecords.filter((r: any) => r.Type === 'spend').reduce((sum: number, r: any) => sum + r.Amount, 0);
+    const totalBudget = filteredRecords.filter((r: any) => r.Type === 'budget').reduce((sum: number, r: any) => sum + r.Amount, 0);
+    return { totalSpend, totalBudget };
+  }, [filteredRecords]);
+
+  const handleSort = (key: string) => {
+    setSortConfig(prev => ({
+      key,
+      direction: prev.key === key && prev.direction === 'asc' ? 'desc' : 'asc'
+    }));
+  };
+
+  const SortIcon = ({ column }: { column: string }) => {
+    if (sortConfig.key !== column) return <ArrowUpDown size={12} className="ml-1 opacity-20" />;
+    return sortConfig.direction === 'asc' 
+      ? <ArrowUp size={12} className="ml-1 text-accent-primary" /> 
+      : <ArrowDown size={12} className="ml-1 text-accent-primary" />;
+  };
 
   return (
     <>
+      {/* Stats Summary Area */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-8">
+        <div className="bg-bg-surface p-6 rounded-2xl border border-border-subtle shadow-[var(--card-shadow)] flex items-center gap-5">
+          <div className="w-12 h-12 rounded-xl bg-danger/10 text-danger flex items-center justify-center">
+            <Receipt size={24} />
+          </div>
+          <div>
+            <p className="text-[10px] font-black uppercase tracking-[0.2em] text-[var(--text-main)] opacity-50 mb-1">Total Spent in View</p>
+            <h3 className="text-2xl font-mono font-bold text-[var(--text-heading)]">{formatCurrency(stats.totalSpend)}</h3>
+          </div>
+        </div>
+        <div className="bg-bg-surface p-6 rounded-2xl border border-border-subtle shadow-[var(--card-shadow)] flex items-center gap-5">
+          <div className="w-12 h-12 rounded-xl bg-accent-secondary/10 text-accent-secondary flex items-center justify-center">
+            <Banknote size={24} />
+          </div>
+          <div>
+            <p className="text-[10px] font-black uppercase tracking-[0.2em] text-[var(--text-main)] opacity-50 mb-1">Total Budget in View</p>
+            <h3 className="text-2xl font-mono font-bold text-[var(--text-heading)]">{formatCurrency(stats.totalBudget)}</h3>
+          </div>
+        </div>
+      </div>
+
       <div className="mb-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="flex flex-wrap items-center gap-3">
-          <div className="flex items-center bg-bg-surface border border-border-subtle rounded-xl p-1">
+          <div className="flex items-center bg-bg-surface border border-border-subtle rounded-xl p-1 shrink-0">
             <button 
               onClick={() => setShowAll(true)}
               className={cn(
@@ -1219,6 +1288,43 @@ const TransactionHistory = memo(({
               )}
             >
               Filtered
+            </button>
+          </div>
+
+          {/* Type Filter */}
+          <div className="flex items-center bg-bg-surface border border-border-subtle rounded-xl p-1 shrink-0">
+            <button 
+              onClick={() => setTypeFilter('all')}
+              className={cn(
+                "px-3 py-1.5 rounded-lg text-[11px] font-bold uppercase tracking-wider transition-all",
+                typeFilter === 'all'
+                  ? "bg-[var(--text-heading)] text-[var(--bg-deep)]" 
+                  : "text-[var(--text-main)] opacity-60 hover:opacity-100"
+              )}
+            >
+              All Types
+            </button>
+            <button 
+              onClick={() => setTypeFilter('spend')}
+              className={cn(
+                "px-3 py-1.5 rounded-lg text-[11px] font-bold uppercase tracking-wider transition-all",
+                typeFilter === 'spend'
+                  ? "bg-danger text-white shadow-sm" 
+                  : "text-[var(--text-main)] opacity-60 hover:opacity-100"
+              )}
+            >
+              Spend
+            </button>
+            <button 
+              onClick={() => setTypeFilter('budget')}
+              className={cn(
+                "px-3 py-1.5 rounded-lg text-[11px] font-bold uppercase tracking-wider transition-all",
+                typeFilter === 'budget'
+                  ? "bg-accent-secondary text-white shadow-sm" 
+                  : "text-[var(--text-main)] opacity-60 hover:opacity-100"
+              )}
+            >
+              Budget
             </button>
           </div>
 
@@ -1304,11 +1410,46 @@ const TransactionHistory = memo(({
             <table className="w-full text-left border-collapse">
               <thead className="sticky top-0 z-30">
                 <tr className="border-b border-border-subtle bg-bg-deep shadow-sm">
-                  <th className="px-6 py-4 text-[11px] font-black uppercase tracking-widest text-[var(--text-main)] opacity-60">Date</th>
-                  <th className="px-6 py-4 text-[11px] font-black uppercase tracking-widest text-[var(--text-main)] opacity-60">Description</th>
-                  <th className="px-6 py-4 text-[11px] font-black uppercase tracking-widest text-[var(--text-main)] opacity-60">Category</th>
-                  <th className="px-6 py-4 text-[11px] font-black uppercase tracking-widest text-[var(--text-main)] opacity-60">Type</th>
-                  <th className="px-6 py-4 text-[11px] font-black uppercase tracking-widest text-[var(--text-main)] opacity-60 text-right">Amount</th>
+                  <th 
+                    onClick={() => handleSort('Date')}
+                    className="px-6 py-4 text-[11px] font-black uppercase tracking-widest text-[var(--text-main)] opacity-60 cursor-pointer hover:text-accent-primary hover:opacity-100 transition-all group"
+                  >
+                    <div className="flex items-center">
+                      Date <SortIcon column="Date" />
+                    </div>
+                  </th>
+                  <th 
+                    onClick={() => handleSort('Item')}
+                    className="px-6 py-4 text-[11px] font-black uppercase tracking-widest text-[var(--text-main)] opacity-60 cursor-pointer hover:text-accent-primary hover:opacity-100 transition-all"
+                  >
+                    <div className="flex items-center">
+                      Description <SortIcon column="Item" />
+                    </div>
+                  </th>
+                  <th 
+                    onClick={() => handleSort('Category')}
+                    className="px-6 py-4 text-[11px] font-black uppercase tracking-widest text-[var(--text-main)] opacity-60 cursor-pointer hover:text-accent-primary hover:opacity-100 transition-all"
+                  >
+                    <div className="flex items-center">
+                      Category <SortIcon column="Category" />
+                    </div>
+                  </th>
+                  <th 
+                    onClick={() => handleSort('Type')}
+                    className="px-6 py-4 text-[11px] font-black uppercase tracking-widest text-[var(--text-main)] opacity-60 cursor-pointer hover:text-accent-primary hover:opacity-100 transition-all"
+                  >
+                    <div className="flex items-center">
+                      Type <SortIcon column="Type" />
+                    </div>
+                  </th>
+                  <th 
+                    onClick={() => handleSort('Amount')}
+                    className="px-6 py-4 text-[11px] font-black uppercase tracking-widest text-[var(--text-main)] opacity-60 text-right cursor-pointer hover:text-accent-primary hover:opacity-100 transition-all"
+                  >
+                    <div className="flex items-center justify-end">
+                      Amount <SortIcon column="Amount" />
+                    </div>
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border-subtle/40">
